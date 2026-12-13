@@ -1,20 +1,58 @@
 package main
 
 import (
-	"fmt"
+	"context"
+	"log"
+	"time"
+
+	"github.com/gopcua/opcua"
+	"github.com/gopcua/opcua/ua"
 )
 
-//TIP <p>To run your code, right-click the code and select <b>Run</b>.</p> <p>Alternatively, click
+// TIP <p>To run your code, right-click the code and select <b>Run</b>.</p> <p>Alternatively, click
 // the <icon src="AllIcons.Actions.Execute"/> icon in the gutter and select the <b>Run</b> menu item from here.</p>
 func main() {
-	//TIP <p>Press <shortcut actionId="ShowIntentionActions"/> when your caret is at the underlined text
-	// to see how GoLand suggests fixing the warning.</p><p>Alternatively, if available, click the lightbulb to view possible fixes.</p>
-	s := "gopher"
-	fmt.Println("Hello and welcome, %s!", s)
+	endpoint := "opc.tcp://192.168.0.1:4840"
 
-	for i := 1; i <= 5; i++ {
-		//TIP <p>To start your debugging session, right-click your code in the editor and select the Debug option.</p> <p>We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-		// for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.</p>
-		fmt.Println("i =", 100/i)
+	ctx := context.Background()
+
+	client, err := opcua.NewClient(
+		endpoint,
+		opcua.SecurityMode(ua.MessageSecurityModeNone),
+	)
+	if err != nil {
+		log.Fatalf("ошибка создания клиента: %v", err)
 	}
+	if err := client.Connect(ctx); err != nil {
+		log.Fatalf("ошибка подключения: %v", err)
+	}
+
+	nodeID := "ns=3;s=\"Tag_1\""
+
+	req := &ua.WriteRequest{
+		NodesToWrite: []*ua.WriteValue{
+			{
+				NodeID:      ua.MustParseNodeID(nodeID),
+				AttributeID: ua.AttributeIDValue,
+				Value: &ua.DataValue{
+					Value: ua.MustVariant(true),
+				},
+			},
+		},
+	}
+
+	resp, err := client.Write(ctx, req)
+
+	if err != nil {
+		log.Fatalf("ошибка записи: %v", err)
+	}
+
+	if len(resp.Results) > 0 && resp.Results[0] == ua.StatusOK {
+		log.Println("Q0.0 TRUE")
+	} else {
+		log.Printf("Q0.0 ERROR, STATUS: %V", resp.Results)
+	}
+
+	time.Sleep(5 * time.Second)
+
 }
