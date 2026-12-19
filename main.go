@@ -9,10 +9,8 @@ import (
 	"github.com/gopcua/opcua/ua"
 )
 
-// TIP <p>To run your code, right-click the code and select <b>Run</b>.</p> <p>Alternatively, click
-// the <icon src="AllIcons.Actions.Execute"/> icon in the gutter and select the <b>Run</b> menu item from here.</p>
 func main() {
-	endpoint := "opc.tcp://192.168.0.1:4840"
+	endpoint := "opc.tcp://192.168.1.24:4840"
 
 	ctx := context.Background()
 
@@ -27,15 +25,43 @@ func main() {
 		log.Fatalf("ошибка подключения: %v", err)
 	}
 
-	nodeID := "ns=3;s=\"Tag_1\""
+	nodeMapDI := map[int]string{
+		1: "ns=3;s=\"DB_TEST\".\"ProcessValue\"",
+	}
+	/*nodeMapDO := map[int]string{
+		1 : "ns=3;s=\"DO\".\"Tag_out_0\"",
+		2 : "ns=3;s=\"DO\".\"Tag_out_1\"",
+	}*/
 
-	req := &ua.WriteRequest{
+	for i := 0; i < 10; i++ {
+		time.Sleep(1 * time.Second)
+		nodeId := ua.MustParseNodeID(nodeMapDI[1])
+		dataValue := client.Node(nodeId)
+		value, err := dataValue.Value(ctx)
+
+		if err != nil {
+			log.Fatalf("error: %v", err)
+		}
+
+		log.Printf("status %v", value)
+	}
+
+	/*req := &ua.WriteRequest{
 		NodesToWrite: []*ua.WriteValue{
 			{
-				NodeID:      ua.MustParseNodeID(nodeID),
+				NodeID:      ua.MustParseNodeID(nodeMapDI[1]),
 				AttributeID: ua.AttributeIDValue,
 				Value: &ua.DataValue{
-					Value: ua.MustVariant(true),
+					EncodingMask: ua.DataValueValue,
+					Value:        ua.MustVariant(true),
+				},
+			},
+			{
+				NodeID:      ua.MustParseNodeID(nodeMapDI[2]),
+				AttributeID: ua.AttributeIDValue,
+				Value: &ua.DataValue{
+					EncodingMask: ua.DataValueValue,
+					Value:        ua.MustVariant(true),
 				},
 			},
 		},
@@ -50,8 +76,8 @@ func main() {
 	if len(resp.Results) > 0 && resp.Results[0] == ua.StatusOK {
 		log.Println("Q0.0 TRUE")
 	} else {
-		log.Printf("Q0.0 ERROR, STATUS: %V", resp.Results)
-	}
+		log.Printf("Q0.0 ERROR, STATUS: %v", resp.Results)
+	}*/
 
 	time.Sleep(5 * time.Second)
 
